@@ -2,7 +2,7 @@ import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 // No package installation, network access or user data is needed to build V6.
-let html = readFileSync('public/index.html', 'utf8');
+let html = readFileSync('public/index.html', 'utf8').replace("connect-src 'none'", "connect-src 'self'").replace('img-src data: blob:', "img-src 'self' data: blob:");
 const images = [...html.matchAll(/src="(data:image\/[^;]+;base64,[A-Za-z0-9+/=]+)"/g)].map(x => x[1]);
 const hero = images.at(-1) || '';
 const homeStart = html.indexOf('function renderHome(){');
