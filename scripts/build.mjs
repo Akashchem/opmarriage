@@ -25,7 +25,9 @@ html = html.replace('Operation Arranged Marriage v2.', 'Operation Arranged Marri
 const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
 if (!script) throw new Error('Missing application script.');
 new vm.Script(script); // Stop deployment on JavaScript syntax errors.
+html = html.replace('</head>', '<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1"></head>');
 mkdirSync('dist', { recursive: true });
+writeFileSync('dist/favicon.svg', "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" rx=\"16\" fill=\"#e84c65\"/><path fill=\"white\" d=\"M32 49 13 30C2 15 23 8 32 22 41 8 62 15 51 30Z\"/></svg>");
 writeFileSync('dist/index.html', html);
 writeFileSync('dist/_headers', '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  X-Frame-Options: DENY\n  Cache-Control: no-cache\n');
 console.log('V6 built: ' + Buffer.byteLength(html) + ' bytes; SHA256 ' + createHash('sha256').update(html).digest('hex'));
