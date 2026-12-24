@@ -104,3 +104,21 @@ document.addEventListener('click',async event=>{
 });
 // Keep the native Back button useful without putting names or notes in the URL.
 history.replaceState({oam:true,page:ui.page,id:ui.matchId,tab:ui.tab},'',location.hash||'#matches');
+
+const aiOriginalReport=v6Report;
+v6Report=function(m){return aiOriginalReport(m)+'<section class="v6-narrow"><div class="v6-focus-card"><h2>A little more clarity</h2><p>Get a second perspective on your own reflections.</p><button class="btn primary" data-ai="open">Get AI insights</button></div></section>';};
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-ai]');if(!b)return;
+ if(b.dataset.ai==='open'){
+ const m=currentMatch();if(!m)return;
+ const h=v5Latest(m);const keys=h?v6AssessmentKeys(h.mode):[];
+ const text=keys.map(k=>{const [i,j]=k.split('-').map(Number);return k+': '+(h.answers[k]??'unknown');}).join('\n');
+ const topics=v5Topics().map((t,i)=>i+': '+t[0]+' / '+t[2].join(' | ')).join('\n');
+ modal('Get AI insights','Choose exactly what to share', '<p>Groq processes the text below. Retention settings are not verified. Use fictional data for now. Remove names, contact details and identifying information. Nothing is sent automatically.</p><label class="field">Editable assessment and optional reflections<textarea id="ai-text" maxlength="5000" rows="8">'+esc(h?'Question reference (ratings 0–100):\n'+topics+'\nAnswers:\n'+text:'')+'</textarea></label><label><input type="checkbox" id="ai-consent"> I consent to sending this text to Groq.</label><p id="ai-status" role="status"></p><div id="ai-result" style="white-space:pre-wrap"></div>','<button class="btn" data-action="close-modal">Close</button><button class="btn primary" data-ai="send">Generate insights</button>');
+ }else if(b.dataset.ai==='send'){
+ const t=document.getElementById('ai-text'),c=document.getElementById('ai-consent'),status=document.getElementById('ai-status'),out=document.getElementById('ai-result');
+ if(!c?.checked||!t?.value.trim()){status.textContent='Add a reflection and confirm consent first.';return;}
+ b.disabled=true;t.disabled=true;c.disabled=true;status.textContent='Thinking…';out.textContent='';
+ try{const res=await fetch('/api/insights',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({consent:true,text:t.value})});const d=await res.json();if(!res.ok)throw Error(d.error||'AI unavailable');out.textContent=d.text;status.textContent='AI perspective, not a verdict. Review critically.';}catch(err){status.textContent=err.message||'AI unavailable. Your local report still works.';}finally{b.disabled=false;t.disabled=false;c.disabled=false;}
+ }
+});
