@@ -3,7 +3,8 @@ export default {async fetch(req,env){
  const u=new URL(req.url);if(u.pathname!=="/api/insights")return env.ASSETS.fetch(req);
  if(req.method!=="POST")return reply({error:"Method not allowed"},405);
  if(req.headers.get("Origin")!==u.origin)return reply({error:"Same-origin requests only"},403);
- if(!env.GROQ_API_KEY||!env.AI_LIMIT)return reply({error:"AI is not configured yet"},503);
+ if(!env.GROQ_API_KEY)return reply({error:"AI configuration: Groq secret is unavailable in this deployment."},503);
+ if(!env.AI_LIMIT||typeof env.AI_LIMIT.limit!=="function")return reply({error:"AI configuration: rate limiter is unavailable in this deployment."},503);
  try{
  const ip=req.headers.get("CF-Connecting-IP")||"unknown";
  if(!(await env.AI_LIMIT.limit({key:ip})).success||!(await env.AI_LIMIT.limit({key:"all"})).success)return reply({error:"AI is busy. Try again later."},429);
