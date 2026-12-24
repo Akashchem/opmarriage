@@ -107,7 +107,9 @@ document.addEventListener('click',async event=>{
 history.replaceState({oam:true,page:ui.page,id:ui.matchId,tab:ui.tab},'',location.hash||'#matches');
 
 
-function renderAIReflection(out,text){
+const aiSession=new Map(),aiCallQuestions=new Map();
+const aiKey=m=>state.mode+':'+m.id;
+function renderAIReflection(out,text,m){
  out.replaceChildren();out.style.whiteSpace='normal';
  const sections=[];let current=null;
  const names=[["what's going well","Things worth appreciating","good"],["what has changed","What has changed","neutral"],["what needs attention","Things worth talking about","attention"],["differences to discuss","Differences to explore","neutral"],["three questions for the next call","For your next conversation","questions"]];
@@ -120,12 +122,18 @@ function renderAIReflection(out,text){
  }
  const heading=document.createElement('h2');heading.textContent='A little more clarity';out.append(heading);
  for(const section of sections){if(!section.lines.length)continue;const card=document.createElement('section');card.className='v6-focus-card';card.style.cssText='margin:12px 0;padding:16px;text-align:left;';const h=document.createElement('h3');h.textContent=section.title;h.style.margin='0 0 10px';card.append(h);
- for(const line of section.lines){const p=document.createElement('p');p.textContent=line;p.style.cssText='margin:8px 0;line-height:1.55;overflow-wrap:anywhere;';card.append(p);if(section.kind==='questions'){const copy=document.createElement('button');copy.type='button';copy.className='btn';copy.textContent='Copy question';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(line);copy.textContent='Copied';}catch{copy.textContent='Select text to copy';}});card.append(copy);}}
+ for(const line of section.lines){const p=document.createElement('p');p.textContent=line;p.style.cssText='margin:8px 0;line-height:1.55;overflow-wrap:anywhere;';card.append(p);if(section.kind==='questions'){const copy=document.createElement('button');copy.type='button';copy.className='btn';copy.textContent='Copy question';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(line);copy.textContent='Copied';}catch{copy.textContent='Select text to copy';}});card.append(copy);const save=document.createElement("button");save.type="button";save.className="btn";const key=aiKey(m);const refresh=()=>save.textContent=(aiCallQuestions.get(key)||[]).includes(line)?"Remove from call list":"Save for my call";refresh();save.addEventListener("click",()=>{const list=aiCallQuestions.get(key)||[];aiCallQuestions.set(key,list.includes(line)?list.filter(x=>x!==line):[...list,line]);refresh();});card.append(save);}}
  out.append(card);}
 }
 
 const aiOriginalReport=v6Report;
-v6Report=function(m){return aiOriginalReport(m)+'<section class="v6-narrow"><div class="v6-focus-card"><h2>A little more clarity</h2><p>Get a second perspective on your own reflections.</p><button class="btn primary" data-ai="open">Get AI insights</button></div><details class="v6-details"><summary>Am I ready to decide?</summary><p>Use these prompts privately. This is not a pass or fail test.</p>'+['I understand what matters most to me.','We have discussed our major expectations.','I can express concerns without fear.','I understand the differences between us.','I am not ignoring a serious concern.','I feel free to make my own decision.','I am comfortable with remaining uncertainties.'].map(x=>'<label class="field"><span><input type="checkbox"> '+esc(x)+'</span></label>').join('')+'<p>These checks are temporary and are not saved. You can take more time or seek trusted advice.</p></details></section>';};
+const aiOriginalGuide=v6Guide;
+v6Guide=function(m){const questions=aiCallQuestions.get(aiKey(m))||[];return aiOriginalGuide(m)+(questions.length?'<section class="v6-narrow"><div class="v6-focus-card"><h2>From your AI reflection</h2><p>Saved for this session only.</p>'+questions.map(q=>'<p>'+esc(q)+'</p>').join('')+'</div></section>':'');};
+printHTML=function(m){return '<div class="print-brand">OP Marriage / Private report</div>'+aiOriginalReport(m)+'<p class="print-foot">Your perspective only. Review before sharing.</p>';};
+const aiMount=()=>{const m=currentMatch(),out=document.getElementById('ai-inline-result');if(m&&out&&aiSession.has(aiKey(m)))renderAIReflection(out,aiSession.get(aiKey(m)),m);};
+const aiObserver=new MutationObserver(()=>{const out=document.getElementById('ai-inline-result');if(out&&!out.dataset.mounted){out.dataset.mounted='1';aiMount();}});
+aiObserver.observe(document.getElementById('main'),{childList:true,subtree:true});
+v6Report=function(m){return aiOriginalReport(m).replace('</section>','</section><section class="v6-focus-card" style="margin:16px 0"><h2>A little more clarity</h2><p>AI reflection based on what you choose to share. Results stay in this session.</p><button class="btn primary" data-ai="open">Get AI insights</button><div id="ai-inline-result"></div></section>')+'<section class="v6-narrow"><details class="v6-details"><summary>Am I ready to decide?</summary><p>Use these prompts privately. This is not a pass or fail test.</p>'+['I understand what matters most to me.','We have discussed our major expectations.','I can express concerns without fear.','I understand the differences between us.','I am not ignoring a serious concern.','I feel free to make my own decision.','I am comfortable with remaining uncertainties.'].map(x=>'<label class="field"><span><input type="checkbox"> '+esc(x)+'</span></label>').join('')+'<p>These checks are temporary and are not saved. You can take more time or seek trusted advice.</p></details></section>';};
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-ai]');if(!b)return;
  if(b.dataset.ai==='open'){
@@ -141,7 +149,7 @@ document.addEventListener('click',async e=>{
  }else if(b.dataset.ai==='send'){
  const t=document.getElementById('ai-text'),c=document.getElementById('ai-consent'),status=document.getElementById('ai-status'),out=document.getElementById('ai-result');
  if(!c?.checked||!t?.value.trim()){status.textContent='Add a reflection and confirm consent first.';return;}
- b.disabled=true;t.disabled=true;c.disabled=true;status.textContent='Thinking…';out.textContent='';
- try{const res=await fetch('/api/insights',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({consent:true,text:t.value})});const d=await res.json();if(!res.ok)throw Error(d.error||'AI unavailable');renderAIReflection(out,d.text);status.textContent='AI perspective, not a verdict. Review critically.';out.scrollIntoView({block:'start',behavior:'smooth'});}catch(err){status.textContent=err.message||'AI unavailable. Your local report still works.';}finally{b.disabled=false;t.disabled=false;c.disabled=false;}
+ const target=currentMatch(),targetKey=aiKey(target);b.disabled=true;t.disabled=true;c.disabled=true;status.textContent='Thinking…';out.textContent='';
+ try{const res=await fetch('/api/insights',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({consent:true,text:t.value})});const d=await res.json();if(!res.ok)throw Error(d.error||'AI unavailable');aiSession.set(targetKey,d.text);if(currentMatch()&&aiKey(currentMatch())===targetKey){document.querySelector('#dialog [data-action="close-modal"]')?.click();v6Go('report');const inline=document.getElementById('ai-inline-result');if(inline){inline.dataset.mounted='1';renderAIReflection(inline,d.text,target);inline.scrollIntoView({block:'start',behavior:'smooth'});}}}catch(err){status.textContent=err.message||'AI unavailable. Your local report still works.';}finally{b.disabled=false;t.disabled=false;c.disabled=false;}
  }
 });
