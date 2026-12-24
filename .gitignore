@@ -1,0 +1,14 @@
+dist/
+node_modules/
+.wrangler/
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+qa/
+private/
+backups/
+*backup*.json
+*recovery*.txt
+.DS_Store
+__pycache__/
