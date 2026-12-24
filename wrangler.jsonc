@@ -1,1 +1,8 @@
-{"name":"opmarriage","compatibility_date":"2026-12-23","assets":{"directory":"./public"}}
+{
+  "name": "opmarriage",
+  "compatibility_date": "2026-12-23",
+  "assets": {
+    "directory": "./public"
+  },
+  "previews": {}
+}
