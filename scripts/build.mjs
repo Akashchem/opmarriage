@@ -25,9 +25,9 @@ html = html.replace('Operation Arranged Marriage v2.', 'Operation Arranged Marri
 const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
 if (!script) throw new Error('Missing application script.');
 new vm.Script(script); // Stop deployment on JavaScript syntax errors.
-html = html.replace('</head>', '<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1"></head>');
+html = html.replace('</head>', '<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"></head>');
 mkdirSync('dist', { recursive: true });
-writeFileSync('dist/favicon.svg', "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" rx=\"16\" fill=\"#e84c65\"/><path fill=\"white\" d=\"M32 49 13 30C2 15 23 8 32 22 41 8 62 15 51 30Z\"/></svg>");
+writeFileSync('dist/favicon.svg', "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 46 46\"><defs><linearGradient id=\"g\" x2=\"1\" y2=\"1\"><stop stop-color=\"#c82d58\"/><stop offset=\"1\" stop-color=\"#ce4339\"/></linearGradient></defs><path fill=\"url(#g)\" d=\"M18.5 0H27.5Q43.5 0 43.5 16V30Q43.5 46 27.5 46H6.5Q2.5 46 2.5 42V16Q2.5 0 18.5 0Z\"/><g transform=\"translate(11.5 11.5) scale(.958333)\" fill=\"none\" stroke=\"white\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 11a8 8 0 0 1-8 8H7l-5 3 2-6a8 8 0 1 1 17-5Z\"/><path d=\"M7 10h10m-10 4h6\"/></g></svg>");
 writeFileSync('dist/index.html', html);
 writeFileSync('dist/_headers', '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  X-Frame-Options: DENY\n  Cache-Control: no-cache\n');
 console.log('V6 built: ' + Buffer.byteLength(html) + ' bytes; SHA256 ' + createHash('sha256').update(html).digest('hex'));
